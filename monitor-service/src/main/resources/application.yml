@@ -1,0 +1,33 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  application:
+    name: monitor-service
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    consumer:
+      group-id: monitor
+      auto-offset-reset: earliest
+
+philo:
+  kafka:
+    enabled: ${KAFKA_ENABLED:false}
+    topic: philosopher-events
+  monitor:
+    capacity: 50000
+    deadlock-suspicion-ms: 5000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  pattern:
+    console: "%d{HH:mm:ss.SSS} %-5level [%thread] %logger{24} - %msg%n"

@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: monitor
+  namespace: philo
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: monitor } }
+  template:
+    metadata:
+      labels: { app: monitor }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: /actuator/prometheus
+        prometheus.io/port: "8080"
+    spec:
+      containers:
+        - name: monitor
+          image: philo/monitor-service:latest
+          ports: [{ containerPort: 8080 }]
+          envFrom: [{ configMapRef: { name: philo-config } }]
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: 8080 }
+            initialDelaySeconds: 10
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8080 }
+            initialDelaySeconds: 30
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { memory: 512Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: monitor
+  namespace: philo
+spec:
+  type: NodePort
+  selector: { app: monitor }
+  ports: [{ port: 8080, nodePort: 30080 }]

@@ -1,0 +1,49 @@
+# StatefulSet : identité stable (philosopher-0..4) et DNS stable
+# philosopher-N.philosopher.philo.svc -> le protocole à jetons a besoin de pairs nommés.
+apiVersion: v1
+kind: Service
+metadata:
+  name: philosopher
+  namespace: philo
+spec:
+  clusterIP: None                    # service « headless »
+  publishNotReadyAddresses: true     # les pairs se joignent pendant le démarrage
+  selector: { app: philosopher }
+  ports: [{ port: 8080 }]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: philosopher
+  namespace: philo
+spec:
+  serviceName: philosopher
+  replicas: 5
+  podManagementPolicy: Parallel
+  selector: { matchLabels: { app: philosopher } }
+  template:
+    metadata:
+      labels: { app: philosopher }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: /actuator/prometheus
+        prometheus.io/port: "8080"
+    spec:
+      terminationGracePeriodSeconds: 10
+      containers:
+        - name: philosopher
+          image: philo/philosopher-service:latest
+          ports: [{ containerPort: 8080 }]
+          envFrom: [{ configMapRef: { name: philo-config } }]
+          # PHILO_ID non défini : l'id est déduit du nom du pod (HOSTNAME = philosopher-N)
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: 8080 }
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8080 }
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { memory: 512Mi }

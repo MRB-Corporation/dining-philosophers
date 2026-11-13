@@ -1,0 +1,18 @@
+# kubectl apply -k deploy/k8s
+# En CI, les images sont remplacées par celles poussées sur ghcr.io (kustomize edit set image).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - 00-namespace.yaml
+  - 10-zookeeper.yaml
+  - 20-kafka.yaml
+  - 30-monitor.yaml
+  - 40-supervisor.yaml
+  - 50-philosophers.yaml
+images:
+  - name: philo/monitor-service
+    newTag: latest
+  - name: philo/supervisor-service
+    newTag: latest
+  - name: philo/philosopher-service
+    newTag: latest

@@ -1,0 +1,51 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  application:
+    name: philosopher-service
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+
+philo:
+  id: ${PHILO_ID:-1}                       # -1 : déduit du nom d'hôte (philosopher-3 -> 3)
+  count: ${PHILO_COUNT:5}
+  mode: ${PHILO_MODE:SPOILED}              # SPOILED | SUPERVISED_NAIVE | SUPERVISED_UNSAFE | SUPERVISED_LOCKED | TOKEN | ZOOKEEPER
+  autostart: ${PHILO_AUTOSTART:true}
+  peers: ${PHILO_PEERS:}                   # http://philosopher-0:8080,http://philosopher-1:8080,...
+  monitor-url: ${MONITOR_URL:}
+  supervisor-url: ${SUPERVISOR_URL:http://localhost:8090}
+  zookeeper-connect: ${ZK_CONNECT:localhost:2181}
+  assignment: ${PHILO_ASSIGNMENT:neighbours}
+  timing:
+    think-min-ms: ${THINK_MIN_MS:500}
+    think-max-ms: ${THINK_MAX_MS:2000}
+    eat-min-ms: ${EAT_MIN_MS:500}
+    eat-max-ms: ${EAT_MAX_MS:1500}
+  token:
+    retransmit-ms: 1000
+    token-retry-ms: 200
+    suspect-after: 5
+  http:
+    connect-timeout-ms: 500
+    read-timeout-ms: 2000
+  graph:
+    timeout-ms: 10000
+    max-attempts: 3
+  kafka:
+    enabled: ${KAFKA_ENABLED:false}
+    topic: philosopher-events
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  pattern:
+    console: "%d{HH:mm:ss.SSS} %-5level [%thread] %logger{24} - %msg%n"

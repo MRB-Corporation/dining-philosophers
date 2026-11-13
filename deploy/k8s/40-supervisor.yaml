@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: supervisor
+  namespace: philo
+spec:
+  replicas: 1          # état en mémoire : UNE seule instance (sinon deux tables de fourchettes divergentes)
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: supervisor } }
+  template:
+    metadata: { labels: { app: supervisor } }
+    spec:
+      containers:
+        - name: supervisor
+          image: philo/supervisor-service:latest
+          ports: [{ containerPort: 8090 }]
+          env:
+            - { name: PORT, value: "8090" }
+            - { name: FORKS, value: "5" }
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: 8090 }
+            initialDelaySeconds: 10
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8090 }
+            initialDelaySeconds: 30
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { memory: 512Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: supervisor
+  namespace: philo
+spec:
+  selector: { app: supervisor }
+  ports: [{ port: 8090 }]

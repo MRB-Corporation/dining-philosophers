@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dîner des philosophes — moniteur</title>
+<style>
+  :root { --bg:#0f1115; --panel:#181b22; --line:#2a2f3a; --text:#e6e8ee; --muted:#8b93a7;
+          --think:#5b8def; --hungry:#f0a33a; --eat:#3fbf7f; --bad:#e5534b; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:16px 24px; border-bottom:1px solid var(--line); display:flex; gap:24px; align-items:baseline; flex-wrap:wrap; }
+  h1 { font-size:18px; margin:0; }
+  .kpi { color:var(--muted); } .kpi b { color:var(--text); font-variant-numeric: tabular-nums; }
+  .alert { color:var(--bad); font-weight:600; }
+  main { display:grid; grid-template-columns: minmax(320px, 460px) 1fr; gap:16px; padding:16px 24px; }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px 16px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 8px; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric: tabular-nums; }
+  td, th { padding:4px 6px; border-bottom:1px solid var(--line); text-align:left; }
+  th { color:var(--muted); font-weight:500; }
+  .s-HUNGRY { color:var(--hungry); } .s-EATING { color:var(--eat); } .s-DONE { color:var(--think); }
+  #log { max-height: 420px; overflow:auto; font-family: ui-monospace, Menlo, monospace; font-size:12px; }
+  button { background:#252a35; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 10px; cursor:pointer; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Dîner des philosophes</h1>
+  <span class="kpi">philosophes <b id="k-n">0</b></span>
+  <span class="kpi">événements <b id="k-ev">0</b></span>
+  <span class="kpi">violations d'exclusion <b id="k-viol">0</b></span>
+  <span class="kpi">équité (Jain) <b id="k-jain">–</b></span>
+  <span id="k-dead" class="alert" hidden>⚠ interblocage suspecté : tout le monde a faim, personne ne mange</span>
+  <button id="reset">Réinitialiser</button>
+</header>
+<main>
+  <section>
+    <h2>Table</h2>
+    <svg id="table" viewBox="-160 -160 320 320" width="100%"></svg>
+    <p class="kpi"><span style="color:var(--think)">●</span> pense &nbsp;
+      <span style="color:var(--hungry)">●</span> a faim &nbsp; <span style="color:var(--eat)">●</span> mange</p>
+  </section>
+  <section>
+    <h2>Philosophes</h2>
+    <table><thead><tr><th>id</th><th>état</th><th>fourchettes</th><th>repas</th><th>attente moy.</th><th>attente max</th><th>Lamport</th><th>mode</th></tr></thead>
+      <tbody id="rows"></tbody></table>
+    <h2 style="margin-top:16px">Historique (ordre de Lamport)</h2>
+    <div id="log"></div>
+  </section>
+</main>
+<script>
+const COLORS = { HUNGRY: 'var(--hungry)', EATING: 'var(--eat)', DONE: 'var(--think)' };
+const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+function drawTable(ph) {
+  const svg = document.getElementById('table');
+  const n = Math.max(ph.length, 1), R = 110;
+  let html = '<circle r="70" fill="none" stroke="var(--line)" stroke-width="2"/>';
+  ph.forEach((p, i) => {
+    const a = (2 * Math.PI * i) / n - Math.PI / 2;
+    const x = R * Math.cos(a), y = R * Math.sin(a);
+    const c = COLORS[p.state] || 'var(--muted)';
+    html += `<circle cx="${x}" cy="${y}" r="20" fill="${c}" opacity=".9"/>` +
+            `<text x="${x}" y="${y + 4}" text-anchor="middle" font-size="12" fill="#0f1115" font-weight="700">P${p.id}</text>`;
+    if (p.state === 'EATING' && p.forks.length) {
+      html += `<text x="${x * 0.62}" y="${y * 0.62 + 4}" text-anchor="middle" font-size="10" fill="var(--eat)">F${p.forks.join(',F')}</text>`;
+    }
+  });
+  svg.innerHTML = html;
+}
+
+async function refresh() {
+  try {
+    const [ph, sum, ev] = await Promise.all([
+      fetch('api/philosophers').then(r => r.json()),
+      fetch('api/summary').then(r => r.json()),
+      fetch('api/events?limit=60').then(r => r.json())]);
+    document.getElementById('k-n').textContent = sum.philosophers;
+    document.getElementById('k-ev').textContent = sum.events;
+    const v = document.getElementById('k-viol');
+    v.textContent = sum.violations; v.className = sum.violations > 0 ? 'alert' : '';
+    document.getElementById('k-jain').textContent = sum.jainIndex.toFixed(3);
+    document.getElementById('k-dead').hidden = !sum.deadlockSuspected;
+    drawTable(ph);
+    document.getElementById('rows').innerHTML = ph.map(p => {
+      const s = sum.stats[p.id] || { avgWaitMs: 0, maxWaitMs: 0 };
+      return `<tr><td>P${p.id}</td><td class="s-${p.state}">${p.state}</td><td>${esc(p.forks.join(', '))}</td>` +
+             `<td>${p.meals}</td><td>${s.avgWaitMs.toFixed(0)} ms</td><td>${s.maxWaitMs} ms</td><td>${p.lamport}</td><td>${esc(p.mode)}</td></tr>`;
+    }).join('');
+    document.getElementById('log').innerHTML = ev.slice().reverse().map(e =>
+      `<div><span class="kpi">L=${e.lamport}</span> P${e.philosopherId} <span class="s-${e.type}">${e.type}</span> ${e.forks.length ? 'F' + e.forks.join(',F') : ''}</div>`).join('');
+  } catch (e) { /* moniteur en redémarrage */ }
+}
+document.getElementById('reset').onclick = () => fetch('api/events', { method: 'DELETE' }).then(refresh);
+refresh(); setInterval(refresh, 500);
+</script>
+</body>
+</html>
