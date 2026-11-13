@@ -392,7 +392,7 @@ Les tests unitaires Mockito/MockMvc et les tests `*IT` des microservices s'exéc
 | Module | Tests unitaires | Tests d'intégration |
 |---|---|---|
 | philo-core | 46 / 46 | — |
-| monitor-service | 6 / 6 | 1 / 1 (`KafkaPipelineIT` ignoré sans Docker) |
+| monitor-service | 6 / 6 | 2 / 2 (dont `KafkaPipelineIT`, Kafka réel via Testcontainers) |
 | supervisor-service | 4 / 4 | 2 / 2 |
 | philosopher-service | 18 / 18 | 6 / 6 |
 
@@ -400,6 +400,11 @@ Les tests d'intégration du philosopher-service (vrais microservices en HTTP dan
 ont été relancés **cinq fois de suite sans échec**, sans aucune violation d'exclusion mutuelle,
 ni en ordre réel ni en ordre de Lamport. Exemple de répartition des repas en 8 s :
 jetons, voisins : 151, 149, 152, 144, 148 ; ZooKeeper : 131, 148, 153, 161, 139.
+
+La chaîne CI GitHub Actions (`mvn verify` puis construction et publication des trois images
+Docker) passe également. `KafkaPipelineIT` y démarre un vrai broker Kafka avec Testcontainers ;
+il nécessite Testcontainers ≥ 1.21.4, car les versions antérieures emploient une API Docker
+(1.32) refusée par Docker Engine 29 : le test était alors ignoré au lieu d'être exécuté.
 
 ### 7.4 Ce que les tests vérifient… et ce qu'ils ne vérifient pas
 
