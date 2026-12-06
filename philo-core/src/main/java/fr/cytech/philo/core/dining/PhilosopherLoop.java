@@ -10,7 +10,7 @@ import java.util.Random;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Boucle infinie Penser &rarr; Avoir faim &rarr; Manger &rarr; Penser, commune à toutes les parties.
+ * Boucle infinie Penser --> Avoir faim --> Manger --> Penser, commune à toutes les parties.
  * Les événements sont estampillés par l'horloge de Lamport du philosophe :
  * HUNGRY avant la demande, EATING après obtention, DONE AVANT la libération (ainsi DONE précède
  * causalement l'envoi du jeton et donc le EATING du suivant).
