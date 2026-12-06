@@ -15,6 +15,7 @@ class EventStoreTest {
         return new PhilosopherEvent(p, t, lamport, wall, List.of(forks), "TOKEN");
     }
 
+    // Des événements reçus dans le désordre sont restitués triés selon l'horloge de Lamport
     @Test
     void historyIsReconstructedInLamportOrder() {
         EventStore store = new EventStore(100, 5_000, new SimpleMeterRegistry());
@@ -28,6 +29,7 @@ class EventStoreTest {
         assertThat(store.philosophers().get(0).meals()).isEqualTo(1);
     }
 
+    // Deux philosophes qui mangent avec la même fourchette => violation détectée
     @Test
     void violationIsReported() {
         EventStore store = new EventStore(100, 5_000, new SimpleMeterRegistry());
@@ -40,6 +42,7 @@ class EventStoreTest {
         assertThat(store.summary().violations()).isEqualTo(1);
     }
 
+    // Tout le monde a faim et personne ne mange depuis longtemps => suspicion d'interblocage
     @Test
     void deadlockSuspectedWhenEveryoneHungryAndNobodyEats() throws InterruptedException {
         EventStore store = new EventStore(100, 20, new SimpleMeterRegistry());
@@ -53,6 +56,7 @@ class EventStoreTest {
         assertThat(store.deadlockSuspected()).isFalse();
     }
 
+    // L'historique ne dépasse jamais la capacité maximale (les plus anciens sont supprimés)
     @Test
     void capacityIsBounded() {
         EventStore store = new EventStore(10, 5_000, new SimpleMeterRegistry());

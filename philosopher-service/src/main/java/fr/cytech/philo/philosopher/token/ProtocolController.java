@@ -31,6 +31,7 @@ public class ProtocolController {
         this.faults = faults;
     }
 
+    // Chaque endpoint : applique d'abord les pannes simulées (503), puis délègue au TokenNode
     @PostMapping("/request")
     public ResponseEntity<Void> request(@RequestBody Request r) throws InterruptedException {
         if (!faults.admit()) {
@@ -59,6 +60,7 @@ public class ProtocolController {
         return ResponseEntity.accepted().build();
     }
 
+    // État interne du nœud (jetons détenus, file des demandes...) pour le débogage
     @GetMapping("/state")
     public TokenNode.Snapshot state() {
         return node.snapshot();

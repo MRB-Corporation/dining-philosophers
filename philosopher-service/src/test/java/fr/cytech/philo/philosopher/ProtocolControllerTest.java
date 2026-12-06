@@ -34,6 +34,7 @@ class ProtocolControllerTest {
     @MockBean
     ProtocolFaults faults;
 
+    // Une demande reçue en HTTP est transmise au TokenNode
     @Test
     void timestampedRequestIsForwardedToProtocol() throws Exception {
         when(faults.admit()).thenReturn(true);
@@ -43,6 +44,7 @@ class ProtocolControllerTest {
         verify(node).onRequest(new Request(3, 2, 17, List.of(3, 4)));
     }
 
+    // Un jeton reçu est acquitté par une réponse 200
     @Test
     void tokenIsAcknowledged() throws Exception {
         when(faults.admit()).thenReturn(true);
@@ -52,6 +54,7 @@ class ProtocolControllerTest {
         verify(node).onToken(argThat((TokenMessage t) -> t.fork() == 4 && t.seq() == 9 && t.completed().get(1) == 5L));
     }
 
+    // Un message RELEASE reçu est transmis au TokenNode
     @Test
     void releaseIsForwarded() throws Exception {
         when(faults.admit()).thenReturn(true);
@@ -61,6 +64,7 @@ class ProtocolControllerTest {
         verify(node).onRelease(new ReleaseMessage(1, 4, 30));
     }
 
+    // Nœud indisponible (panne simulée) : 503 et le message n'est pas traité
     @Test
     void unavailableNodeRejectsWithoutProcessing() throws Exception {
         when(faults.admit()).thenReturn(false);

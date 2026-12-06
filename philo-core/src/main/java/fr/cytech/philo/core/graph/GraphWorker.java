@@ -23,6 +23,7 @@ public class GraphWorker {
     public DegreeResult degree(DegreeTask t) {
         int[] vs = t.vertices();
         int[] deg = new int[vs.length];
+        // index(v) = position de v dans la partition, ou -1 si ce Worker ne possède pas v
         java.util.function.IntUnaryOperator index = localIndex(vs);
         for (int e = 0; e < t.src().length; e++) {
             int a = index.applyAsInt(t.src()[e]);
@@ -52,10 +53,12 @@ public class GraphWorker {
         for (int i = 1; i < vs.length && arithmetic; i++) {
             arithmetic = vs[i] - vs[i - 1] == stride;
         }
+        // Sommets régulièrement espacés : indice calculé directement, sans table
         if (arithmetic) {
             int last = vs[vs.length - 1];
             return v -> (v < first || v > last || (v - first) % stride != 0) ? -1 : (v - first) / stride;
         }
+        // Cas général : recherche dichotomique pour savoir si v est possédé, puis map pour son indice
         int[] sorted = vs.clone();
         java.util.Arrays.sort(sorted);
         java.util.Map<Integer, Integer> pos = new HashMap<>(vs.length * 2);
@@ -83,6 +86,7 @@ public class GraphWorker {
         if (adj == null) {
             throw new IllegalStateException("Partition non chargée : " + key(jobId, partition));
         }
+        // Successeurs de tous les sommets de la frontière, sans doublons
         return Arrays.stream(frontier)
                 .flatMap(v -> Arrays.stream(adj.getOrDefault(v, new int[0])))
                 .distinct()

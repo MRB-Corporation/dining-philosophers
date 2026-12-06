@@ -51,11 +51,13 @@ class SupervisorConcurrencyIT {
         return granted;
     }
 
+    // SANS verrou : requêtes simultanées => la même fourchette est accordée deux fois (faille)
     @Test
     void withoutLockSharedForkIsGrantedTwice() throws Exception {
         assertThat(race("unsafe")).as("3.1 : double attribution de F1").isEqualTo(2);
     }
 
+    // AVEC verrou : une seule requête simultanée est accordée
     @Test
     void withLockOnlyOneRequestIsGranted() throws Exception {
         assertThat(race("locked")).as("3.2 : section critique atomique").isEqualTo(1);

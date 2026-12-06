@@ -13,6 +13,7 @@ class MutualExclusionCheckerTest {
         return new PhilosopherEvent(p, t, l, l, forks, "TEST");
     }
 
+    // Une fourchette utilisée l'un APRÈS l'autre : aucune violation
     @Test
     void sequentialUseIsValid() {
         List<PhilosopherEvent> h = List.of(
@@ -23,6 +24,7 @@ class MutualExclusionCheckerTest {
         assertTrue(MutualExclusionChecker.replay(h, PhilosopherEvent.LAMPORT_ORDER).isEmpty());
     }
 
+    // Une fourchette utilisée par deux philosophes EN MÊME TEMPS : violation détectée
     @Test
     void overlappingUseIsDetected() {
         List<PhilosopherEvent> h = List.of(
@@ -36,6 +38,7 @@ class MutualExclusionCheckerTest {
         assertEquals(1, v.get(0).intruder());
     }
 
+    // Arrivées dans le désordre : le tri par Lamport remet les événements dans l'ordre causal
     @Test
     void lamportOrderReordersOutOfOrderArrivals() {
         // le moniteur reçoit les événements dans le désordre (réseau) : l'ordre de Lamport les remet en ordre
@@ -46,6 +49,7 @@ class MutualExclusionCheckerTest {
         assertTrue(MutualExclusionChecker.replay(arrival, PhilosopherEvent.LAMPORT_ORDER).isEmpty());
     }
 
+    // Vérifie le calcul du nombre de repas, des temps d'attente et de l'indice de Jain
     @Test
     void statsComputeMealsAndJain() {
         List<PhilosopherEvent> h = List.of(

@@ -35,6 +35,7 @@ public class DiningConfig {
                               ForkAssignment assignment, ObjectProvider<CuratorFramework> zk) {
         int id = p.effectiveId();
         int n = p.getCount();
+        // Selon le mode configuré, on injecte la bonne stratégie : le reste du code ne change pas
         return switch (p.getMode()) {
             case SPOILED -> new SpoiledAcquirer();
             case SUPERVISED_NAIVE -> new NaiveSupervisorAcquirer(supervisor, id, n, 50);
@@ -45,6 +46,7 @@ public class DiningConfig {
         };
     }
 
+    // Client ZooKeeper (Curator), créé uniquement en mode ZOOKEEPER, avec reconnexion exponentielle
     @Bean(initMethod = "start", destroyMethod = "close")
     @ConditionalOnProperty(name = "philo.mode", havingValue = "ZOOKEEPER")
     CuratorFramework curator(PhilosopherProperties p) {

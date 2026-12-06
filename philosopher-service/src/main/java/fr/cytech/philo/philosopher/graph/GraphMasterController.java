@@ -46,6 +46,7 @@ public class GraphMasterController {
         List<WorkerClient> ws = new ArrayList<>();
         int self = props.effectiveId();
         for (int i = 0; i < props.getPeers().size(); i++) {
+            // Le Master ne se prend pas lui-même comme Worker
             if (i != self && (max <= 0 || ws.size() < max)) {
                 ws.add(new HttpWorkerClient("P" + i, props.peerUrl(i), http, executor));
             }
@@ -90,6 +91,7 @@ public class GraphMasterController {
         GraphMaster.ReachReport r = m.reach(g, s, t, k);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("report", r);
+        // Vérification : le résultat distribué doit être identique au BFS séquentiel
         out.put("verified", r.reachable() == g.sequentialReach(s, t));
         return out;
     }
@@ -120,6 +122,7 @@ public class GraphMasterController {
     }
 
     private Map<String, Object> degreeReport(Graph g, int partitions, int maxWorkers) {
+        // Par défaut : une partition par Worker
         int k = partitions > 0 ? partitions : workers(maxWorkers).size();
         GraphMaster.DegreeReport r = master(maxWorkers).degrees(g, k);
         Map<String, Object> out = new LinkedHashMap<>();
@@ -127,6 +130,7 @@ public class GraphMasterController {
         out.put("vertices", g.n());
         out.put("edges", g.edgeCount());
         out.put("stats", r.stats());
+        // Comparaison avec le calcul séquentiel pour prouver que le résultat distribué est correct
         out.put("verified", Arrays.equals(r.degrees(), g.sequentialDegrees()));
         out.put("degreeSum", Arrays.stream(r.degrees()).asLongStream().sum());
         if (g.n() <= 1_000) {

@@ -25,6 +25,7 @@ public class HttpMonitorSink implements EventSink {
 
     private final RestClient http;
     private final String url;
+    // 1 seul thread (ordre conservé), file de 10 000 max ; si pleine, on jette le plus ancien
     private final ThreadPoolExecutor sender = new ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS,
             new ArrayBlockingQueue<>(10_000), new ThreadPoolExecutor.DiscardOldestPolicy());
 
@@ -38,6 +39,7 @@ public class HttpMonitorSink implements EventSink {
         if (url.isEmpty()) {
             return;
         }
+        // Envoi en arrière-plan : le philosophe n'attend jamais la réponse du moniteur
         sender.execute(() -> {
             try {
                 http.post().uri(url + "/api/events").body(event).retrieve().toBodilessEntity();

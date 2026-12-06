@@ -12,6 +12,7 @@ import java.util.Map;
  */
 public interface ForkTable {
 
+    // Valeur sentinelle : la fourchette n'appartient à personne
     int FREE = -1;
 
     int size();

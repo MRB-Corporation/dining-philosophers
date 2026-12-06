@@ -35,6 +35,7 @@ class HttpTokenTransportTest {
         return p;
     }
 
+    // Connexion refusée => NOT_DELIVERED (certain que le jeton n'est pas parti)
     @Test
     void connectionRefusedMeansNotDelivered() {
         var e = new ResourceAccessException("I/O", new ConnectException("Connection refused"));
@@ -43,6 +44,7 @@ class HttpTokenTransportTest {
                 new HttpConnectTimeoutException("connect")))).isEqualTo(DeliveryStatus.NOT_DELIVERED);
     }
 
+    // Timeout ou connexion coupée => UNKNOWN (le pair a peut-être reçu le jeton)
     @Test
     void readTimeoutOrResetMeansUnknown() {
         assertThat(HttpTokenTransport.classify(new ResourceAccessException("x", new HttpTimeoutException("read"))))
@@ -51,6 +53,7 @@ class HttpTokenTransportTest {
                 .isEqualTo(DeliveryStatus.UNKNOWN);
     }
 
+    // Le jeton est bien envoyé en POST au pair et la réponse 200 donne DELIVERED
     @Test
     void tokenIsPostedToPeerAndAcknowledged() {
         RestClient.Builder builder = RestClient.builder();
@@ -65,6 +68,7 @@ class HttpTokenTransportTest {
         server.verify();
     }
 
+    // Erreur 5xx => UNKNOWN et non NOT_DELIVERED (le pair a pu traiter le message)
     @Test
     void serverErrorIsUnknownNotNotDelivered() {
         RestClient.Builder builder = RestClient.builder();

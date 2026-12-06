@@ -19,6 +19,7 @@ public final class GraphBenchmark {
     public static List<Row> run(int[] sizes, int[] workerCounts, long latencyMs, int repetitions) {
         List<Row> rows = new ArrayList<>();
         for (int n : sizes) {
+            // Graphe aléatoire avec 5 arcs par sommet en moyenne
             Graph g = Graph.random(n, 5 * n, n);
             long seq = median(repetitions, () -> g.sequentialDegrees());
             long oneWorker = -1;
@@ -33,6 +34,7 @@ public final class GraphBenchmark {
                 long[] total = new long[1];
                 long dist = median(repetitions, () -> total[0] = master.degrees(g, w).stats().millis());
                 ws.forEach(LocalWorkerClient::close);
+                // Le temps avec 1 worker sert de référence pour calculer l'accélération (speedup)
                 if (oneWorker < 0) {
                     oneWorker = dist;
                 }
@@ -44,6 +46,7 @@ public final class GraphBenchmark {
 
     private static long median(int reps, Runnable r) {
         r.run(); // échauffement JIT
+        // On garde la médiane des mesures : moins sensible aux pics (GC, ordonnanceur) que la moyenne
         long[] t = new long[reps];
         for (int i = 0; i < reps; i++) {
             long t0 = System.nanoTime();

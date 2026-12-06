@@ -43,6 +43,7 @@ class ForkControllerTest {
     @MockBean
     LockedForkTable locked;
 
+    // Paire accordée => HTTP 200 et la bonne table (locked) est utilisée
     @Test
     void grantedPairReturns200() throws Exception {
         when(locked.takePair(1, 1, 2)).thenReturn(true);
@@ -54,6 +55,7 @@ class ForkControllerTest {
         verify(naive, never()).takePair(anyInt(), anyInt(), anyInt());
     }
 
+    // Paire refusée => HTTP 409 Conflict
     @Test
     void refusedPairReturns409() throws Exception {
         when(naive.takePair(0, 0, 1)).thenReturn(false);
@@ -62,6 +64,7 @@ class ForkControllerTest {
                 .andExpect(status().isConflict());
     }
 
+    // Implémentation inconnue ou nombre de fourchettes incorrect => HTTP 400
     @Test
     void invalidRequestsReturn400() throws Exception {
         mvc.perform(post("/v2/other/acquire").contentType(MediaType.APPLICATION_JSON)
@@ -72,6 +75,7 @@ class ForkControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
+    // API de la partie 2 : test de disponibilité puis prise d'une fourchette
     @Test
     void singleForkApi() throws Exception {
         when(naive.isAvailable(3)).thenReturn(true);

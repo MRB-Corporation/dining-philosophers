@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.Map;
 
+// API de pilotage d'un philosophe : état, démarrage, arrêt, derniers événements
 @RestController
 @RequestMapping("/api")
 public class ControlController {

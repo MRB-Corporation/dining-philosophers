@@ -56,6 +56,7 @@ public class EventStore {
     }
 
     public void add(PhilosopherEvent e) {
+        // Tampon circulaire borné : au-delà de "capacity", on supprime le plus ancien événement
         synchronized (events) {
             events.addLast(e);
             total++;
@@ -68,6 +69,8 @@ public class EventStore {
             if (e.type() == EventType.EATING) {
                 meals++;
             }
+            // Les événements peuvent arriver dans le désordre : on ne met à jour l'état affiché
+            // que si l'événement est plus récent selon l'horloge de Lamport
             boolean newer = old == null || e.lamport() >= old.lamport();
             return newer
                     ? new PhilosopherView(id, e.type().name(), e.lamport(), e.wallClock(), e.forks(), e.mode(), meals)
@@ -83,6 +86,7 @@ public class EventStore {
     /** Historique dans l'ordre de Lamport (les {@code limit} derniers). */
     public List<PhilosopherEvent> history(int limit) {
         List<PhilosopherEvent> copy = snapshot();
+        // Tri selon l'ordre de Lamport : historique cohérent avec la causalité
         copy.sort(PhilosopherEvent.LAMPORT_ORDER);
         return copy.subList(Math.max(0, copy.size() - limit), copy.size());
     }
@@ -99,6 +103,7 @@ public class EventStore {
         if (views.isEmpty()) {
             return false;
         }
+        // Heuristique : tout le monde a faim depuis longtemps ET personne n'a mangé récemment => interblocage probable
         long now = System.currentTimeMillis();
         boolean allHungry = views.values().stream()
                 .allMatch(v -> "HUNGRY".equals(v.state()) && now - v.since() > deadlockSuspicionMs);
@@ -126,6 +131,7 @@ public class EventStore {
         LOG.info("Historique réinitialisé");
     }
 
+    // Copie de l'historique sous verrou : les calculs se font ensuite sans bloquer les ajouts
     private List<PhilosopherEvent> snapshot() {
         synchronized (events) {
             return new ArrayList<>(events);

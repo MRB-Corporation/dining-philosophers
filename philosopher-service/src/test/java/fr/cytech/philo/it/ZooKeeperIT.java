@@ -19,6 +19,7 @@ class ZooKeeperIT {
         Audit.reset();
     }
 
+    // Avec un vrai ZooKeeper : sûreté, absence d'interblocage et équité
     @Test
     void zookeeperLocksGiveSafetyLivenessAndFairness() throws Exception {
         try (TestingServer zk = new TestingServer(true)) {

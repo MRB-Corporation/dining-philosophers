@@ -6,6 +6,7 @@ import java.util.List;
 public final class SpoiledAcquirer implements ForkAcquirer {
 
     @Override
+    // Aucune fourchette à attendre : on renvoie une liste vide immédiatement
     public List<Integer> acquire() {
         return List.of();
     }

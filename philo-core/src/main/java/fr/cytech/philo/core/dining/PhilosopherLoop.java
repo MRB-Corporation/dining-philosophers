@@ -31,6 +31,8 @@ public class PhilosopherLoop implements Runnable {
     private final LamportClock clock;
     private final Timing timing;
     private final Random random;
+    // AtomicLong / volatile : ces champs sont lus par d'autres threads (contrôleur HTTP, stats)
+    // pendant que le thread du philosophe les modifie
     private final AtomicLong meals = new AtomicLong();
     private volatile boolean running = true;
     private volatile String phase = "THINKING";
@@ -54,6 +56,7 @@ public class PhilosopherLoop implements Runnable {
                 sleep(timing.thinkMin(), timing.thinkMax());                     // 1. penser
                 phase = "HUNGRY";
                 emit(EventType.HUNGRY, List.of());                               // 2. avoir faim
+                // Appel bloquant : la stratégie choisie décide quand le philosophe peut manger
                 forks = acquirer.acquire();
                 phase = "EATING";
                 emit(EventType.EATING, forks);                                   // 3. manger
@@ -63,7 +66,9 @@ public class PhilosopherLoop implements Runnable {
                 meals.incrementAndGet();
             }
         } catch (InterruptedException e) {
+            // On remet le drapeau d'interruption (bonne pratique Java) puis on sort proprement
             Thread.currentThread().interrupt();
+        // finally : nettoyage garanti, quel que soit le moment où le philosophe est arrêté
         } finally {
             if ("EATING".equals(phase)) {
                 // Interrompu pendant le repas : il a cessé de manger. Même règle qu'en fonctionnement
@@ -71,6 +76,7 @@ public class PhilosopherLoop implements Runnable {
                 // apparaîtrait en violation d'exclusion mutuelle).
                 emit(EventType.DONE, forks);
             }
+            // S'il attendait ou détenait des fourchettes, on annule/rend tout pour ne bloquer personne
             if ("HUNGRY".equals(phase) || "EATING".equals(phase)) {
                 acquirer.abort();
             }
@@ -94,12 +100,14 @@ public class PhilosopherLoop implements Runnable {
         return id;
     }
 
+    // Chaque événement fait avancer l'horloge de Lamport (clock.tick()) avant d'être publié
     private void emit(EventType type, List<Integer> forks) {
         sink.publish(new PhilosopherEvent(id, type, clock.tick(), System.currentTimeMillis(), forks,
                 acquirer.mode()));
     }
 
     private void sleep(long min, long max) throws InterruptedException {
+        // Durée aléatoire dans [min, max] : évite que tous les philosophes soient synchronisés
         long d = max == min ? min : min + (long) (random.nextDouble() * (max - min));
         if (d > 0) {
             Thread.sleep(d);

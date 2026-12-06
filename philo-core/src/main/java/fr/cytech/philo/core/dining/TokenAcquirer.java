@@ -18,10 +18,13 @@ public final class TokenAcquirer implements ForkAcquirer {
     @Override
     public List<Integer> acquire() throws InterruptedException {
         try {
+            // requestForks() renvoie un Future (asynchrone) ; get() bloque le philosophe
+            // jusqu'à ce que le nœud ait reçu tous les jetons de fourchettes nécessaires
             Request r = node.requestForks().get();
             return r.forks();
         } catch (ExecutionException e) {
             throw new IllegalStateException(e.getCause());
+        // Demande annulée (arrêt du philosophe) : traduite en interruption pour sortir de la boucle
         } catch (java.util.concurrent.CancellationException e) {
             throw new InterruptedException("demande annulée");
         }

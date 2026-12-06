@@ -25,6 +25,7 @@ public final class MutualExclusionChecker {
     /** Violation détectée : {@code fork} utilisée par {@code holder} quand {@code intruder} commence à manger. */
     public record Violation(int fork, int holder, int intruder, long lamport, long wallClock) { }
 
+    // fourchette -> philosophe qui mange actuellement avec
     private final Map<Integer, Integer> holders = new HashMap<>();
     private final List<Violation> violations = new ArrayList<>();
     private long eatingCount;
@@ -35,6 +36,7 @@ public final class MutualExclusionChecker {
                 eatingCount++;
                 for (int f : e.forks()) {
                     Integer h = holders.get(f);
+                    // Fourchette déjà tenue par un AUTRE philosophe qui mange => violation
                     if (h != null && h != e.philosopherId()) {
                         violations.add(new Violation(f, h, e.philosopherId(), e.lamport(), e.wallClock()));
                     }
@@ -43,6 +45,7 @@ public final class MutualExclusionChecker {
             }
             case DONE -> {
                 for (int f : e.forks()) {
+                    // remove(clé, valeur) : ne libère que si c'est bien lui le détenteur
                     holders.remove(f, e.philosopherId());
                 }
             }
@@ -64,6 +67,7 @@ public final class MutualExclusionChecker {
 
     public static List<Violation> replay(Collection<PhilosopherEvent> events,
                                          Comparator<PhilosopherEvent> order) {
+        // Vérification a posteriori : on trie l'historique (ex. ordre de Lamport) puis on le rejoue
         MutualExclusionChecker c = new MutualExclusionChecker();
         events.stream().sorted(order).forEach(c::accept);
         return c.violations();

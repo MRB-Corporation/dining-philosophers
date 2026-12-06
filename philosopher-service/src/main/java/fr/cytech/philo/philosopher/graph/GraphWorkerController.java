@@ -66,6 +66,7 @@ public class GraphWorkerController {
         return ResponseEntity.noContent().build();
     }
 
+    // Endpoint de démo : permet de simuler une panne sur ce Worker (latence, échecs, arrêt)
     @PostMapping("/faults")
     public Map<String, Object> faults(@RequestParam(defaultValue = "0") long delayMs,
                                       @RequestParam(defaultValue = "0") double failureRate,
@@ -74,6 +75,7 @@ public class GraphWorkerController {
         return Map.of("delayMs", delayMs, "failureRate", failureRate, "down", down);
     }
 
+    // Applique les pannes simulées : 503 si "down", 500 si échec aléatoire, null si on peut traiter
     private <T> ResponseEntity<T> refuse() throws InterruptedException {
         if (faults.down()) {
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();

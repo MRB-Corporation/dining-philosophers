@@ -35,6 +35,7 @@ public class PhilosopherService {
         this.clock = clock;
     }
 
+    // Appelée par Spring une fois l'application complètement démarrée
     @EventListener(ApplicationReadyEvent.class)
     public void onReady() {
         LOG.info("Philosophe P{} prêt (mode {}, {} philosophes)", props.effectiveId(), props.getMode(), props.getCount());
@@ -47,14 +48,17 @@ public class PhilosopherService {
         if (thread != null && thread.isAlive()) {
             return false;
         }
+        // Crée la boucle du philosophe avec la stratégie injectée ; les événements partent vers l'EventBus
         var t = props.getTiming();
         loop = new PhilosopherLoop(props.effectiveId(), acquirer, bus::publish, clock,
                 new PhilosopherLoop.Timing(t.getThinkMinMs(), t.getThinkMaxMs(), t.getEatMinMs(), t.getEatMaxMs()),
                 props.getSeed() + props.effectiveId());
+        // La boucle tourne dans son propre thread, à côté des threads HTTP de Spring
         thread = Thread.ofPlatform().name("philosopher-" + props.effectiveId()).start(loop);
         return true;
     }
 
+    // @PreDestroy : arrêt propre à l'extinction du service (stop + interruption + attente max 3 s)
     @PreDestroy
     public synchronized void stop() {
         if (loop != null) {

@@ -32,6 +32,7 @@ public class LocalWorkerClient implements WorkerClient, AutoCloseable {
         });
     }
 
+    // Réglages d'injection de pannes (style "builder" : renvoient this pour chaîner les appels)
     public LocalWorkerClient delay(long ms) {
         this.delayMillis = ms;
         return this;
@@ -76,6 +77,8 @@ public class LocalWorkerClient implements WorkerClient, AutoCloseable {
         return CompletableFuture.completedFuture(null);
     }
 
+    // Exécute le calcul sur le thread du Worker en simulant les pannes configurées
+    // (Worker éteint, latence réseau, échec aléatoire)
     private <T> CompletableFuture<T> call(Supplier<T> s) {
         if (down) {
             return CompletableFuture.failedFuture(new IllegalStateException(id() + " indisponible"));

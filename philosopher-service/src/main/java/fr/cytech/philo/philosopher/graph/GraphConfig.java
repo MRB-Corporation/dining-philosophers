@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Configuration;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+// Beans de la partie graphe : le Worker local (nommé "P<id>") et un pool de threads virtuels pour les appels HTTP
 @Configuration
 public class GraphConfig {
 

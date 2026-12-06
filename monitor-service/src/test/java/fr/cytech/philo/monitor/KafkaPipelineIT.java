@@ -34,6 +34,7 @@ class KafkaPipelineIT {
     @Autowired
     ObjectMapper mapper;
 
+    // Test d'intégration avec un vrai Kafka (Docker) : un message publié arrive dans l'EventStore
     @Test
     void eventsFlowFromKafkaToStore() throws Exception {
         store.clear();

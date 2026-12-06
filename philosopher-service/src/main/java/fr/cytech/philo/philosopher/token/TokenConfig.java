@@ -15,6 +15,7 @@ public class TokenConfig {
         return new HttpTokenTransport(http, p);
     }
 
+    // Crée le nœud du protocole à jetons de ce philosophe avec ses paramètres de résilience
     @Bean(destroyMethod = "close")
     TokenNode tokenNode(PhilosopherProperties p, HttpTokenTransport transport, ForkAssignment assignment) {
         var t = p.getToken();

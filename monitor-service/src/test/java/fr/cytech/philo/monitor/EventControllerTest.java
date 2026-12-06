@@ -29,6 +29,7 @@ class EventControllerTest {
     @MockBean
     EventStore store;
 
+    // Un événement envoyé en POST /api/events doit être enregistré dans l'EventStore
     @Test
     void postedEventIsStored() throws Exception {
         mvc.perform(post("/api/events").contentType(MediaType.APPLICATION_JSON).content("""
@@ -41,6 +42,7 @@ class EventControllerTest {
         assertThat(captor.getValue().type()).isEqualTo(EventType.EATING);
     }
 
+    // GET /api/events renvoie bien l'historique en JSON
     @Test
     void historyIsServed() throws Exception {
         when(store.history(200)).thenReturn(List.of(

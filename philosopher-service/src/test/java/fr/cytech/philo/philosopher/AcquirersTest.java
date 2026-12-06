@@ -22,6 +22,7 @@ class AcquirersTest {
 
     private final SupervisorClient supervisor = mock(SupervisorClient.class);
 
+    // Protocole naïf : demande la gauche puis la droite au superviseur (mock)
     @Test
     void naiveProtocolAsksThenTakesLeftThenRight() throws Exception {
         when(supervisor.isAvailable(anyInt())).thenReturn(true);
@@ -38,6 +39,7 @@ class AcquirersTest {
         o.verify(supervisor).release(2, 2);
     }
 
+    // Protocole naïf : garde la gauche en attendant la droite (« hold and wait » => interblocage possible)
     @Test
     void naiveProtocolKeepsLeftWhileWaitingForRight() throws Exception {
         // F4 (droite de P4 = F0) est prise : P4 garde F4 et boucle -> condition d'interblocage
@@ -51,6 +53,7 @@ class AcquirersTest {
         verify(supervisor, times(0)).release(4, 4);       // jamais relâchée pendant l'attente
     }
 
+    // Protocole par paire : réessaie après un refus jusqu'à obtenir les deux fourchettes
     @Test
     void pairProtocolRetriesUntilGranted() throws Exception {
         when(supervisor.acquirePair("locked", 1, 1, 2)).thenReturn(false, false, true);
@@ -63,6 +66,7 @@ class AcquirersTest {
         assertThat(a.mode()).isEqualTo("SUPERVISED_LOCKED");
     }
 
+    // Règles d'attribution des fourchettes (voisines / paire aléatoire déterministe)
     @Test
     void forkAssignmentRules() {
         assertThat(ForkAssignment.neighbours().forksFor(4, 5, 1)).containsExactly(4, 0);

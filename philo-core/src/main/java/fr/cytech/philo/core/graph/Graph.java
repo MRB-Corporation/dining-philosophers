@@ -40,6 +40,7 @@ public record Graph(int n, int[] src, int[] dst) {
     }
 
     /** Référence séquentielle (oracle pour les tests). */
+    // Version non distribuée : sert de référence pour vérifier le résultat du Master/Workers
     public int[] sequentialDegrees() {
         int[] deg = new int[n];
         for (int i = 0; i < src.length; i++) {
@@ -51,6 +52,8 @@ public record Graph(int n, int[] src, int[] dst) {
 
     /** Liste d'adjacence sortante au format CSR : offsets (n+1) et cibles. */
     public int[][] csr() {
+        // CSR : les successeurs de u sont targets[offsets[u] .. offsets[u+1]-1]
+        // 1) compter les arcs sortants de chaque sommet, 2) somme cumulée, 3) ranger les cibles
         int[] offsets = new int[n + 1];
         for (int s : src) {
             offsets[s + 1]++;
@@ -73,6 +76,7 @@ public record Graph(int n, int[] src, int[] dst) {
         }
         int[][] csr = csr();
         BitSet seen = new BitSet(n);
+        // Parcours en largeur classique : file + ensemble des sommets déjà vus
         ArrayDeque<Integer> q = new ArrayDeque<>();
         q.add(s);
         seen.set(s);

@@ -22,12 +22,16 @@ public final class LamportClock {
     }
 
     /** Événement local ou émission d'un message. */
+    // synchronized : plusieurs threads (requêtes HTTP) peuvent toucher l'horloge en même temps
     public synchronized long tick() {
+        // Règle 1 de Lamport : chaque événement local avance l'horloge de 1
         return ++time;
     }
 
     /** Réception d'un message portant l'estampille {@code remote}. */
     public synchronized long onReceive(long remote) {
+        // Règle 2 : on se recale sur l'horloge distante si elle est en avance, puis +1
+        // => l'événement de réception est toujours "après" l'envoi
         time = Math.max(time, remote) + 1;
         return time;
     }

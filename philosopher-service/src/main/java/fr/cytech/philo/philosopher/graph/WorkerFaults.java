@@ -33,6 +33,7 @@ public class WorkerFaults {
         if (delayMs > 0) {
             Thread.sleep(delayMs);
         }
+        // Échoue avec une probabilité égale à failureRate
         return ThreadLocalRandom.current().nextDouble() >= failureRate;
     }
 

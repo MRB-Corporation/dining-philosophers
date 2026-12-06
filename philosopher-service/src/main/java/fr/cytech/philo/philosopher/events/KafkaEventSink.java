@@ -30,6 +30,7 @@ public class KafkaEventSink implements EventSink {
     @Override
     public void publish(PhilosopherEvent event) {
         try {
+            // send(topic, clé = id du philosophe, valeur = événement en JSON)
             kafka.send(topic, String.valueOf(event.philosopherId()), mapper.writeValueAsString(event));
         } catch (JsonProcessingException e) {
             throw new IllegalStateException(e);

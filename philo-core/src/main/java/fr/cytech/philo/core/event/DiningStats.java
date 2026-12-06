@@ -18,6 +18,7 @@ public final class DiningStats {
     public static Map<Integer, PhilosopherStats> compute(Collection<PhilosopherEvent> events) {
         Map<Integer, Long> hungrySince = new HashMap<>();
         Map<Integer, long[]> acc = new TreeMap<>(); // meals, totalWait, maxWait
+        // On rejoue les événements dans l'ordre chronologique : temps d'attente = EATING - HUNGRY
         events.stream().sorted(PhilosopherEvent.WALL_CLOCK_ORDER).forEach(e -> {
             long[] a = acc.computeIfAbsent(e.philosopherId(), k -> new long[3]);
             switch (e.type()) {
@@ -47,6 +48,7 @@ public final class DiningStats {
             sum += s.meals();
             sumSq += (double) s.meals() * s.meals();
         }
+        // Formule de Jain : (Σx)² / (n·Σx²) ; vaut 1 si tout le monde a mangé autant
         return sumSq == 0 ? 1.0 : (sum * sum) / (stats.size() * sumSq);
     }
 }

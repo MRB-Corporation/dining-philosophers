@@ -6,5 +6,6 @@ public interface EventSink {
 
     void publish(PhilosopherEvent event);
 
+    // Sink "poubelle" : ignore les événements (pratique quand aucun moniteur n'est branché)
     EventSink NONE = e -> { };
 }

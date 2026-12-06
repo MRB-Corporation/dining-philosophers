@@ -14,6 +14,8 @@ public class SupervisorApplication {
         SpringApplication.run(SupervisorApplication.class, args);
     }
 
+    // @Bean : objet créé une seule fois par Spring puis injecté là où on en a besoin.
+    // @Value lit la configuration (nb de fourchettes, fenêtre de course) avec une valeur par défaut
     /** Parties 2 et 3.1 : état partagé NON protégé (singleton servi par N threads Tomcat). */
     @Bean
     NaiveForkTable naiveTable(@Value("${philo.forks:5}") int forks,

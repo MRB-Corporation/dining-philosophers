@@ -21,7 +21,9 @@ import java.util.concurrent.locks.ReentrantLock;
  */
 public class LockedForkTable implements ForkTable {
 
+    // owners[i] = id du philosophe qui tient la fourchette i (FREE si libre)
     private final int[] owners;
+    // Verrou unique protégeant tout le tableau ; "true" = équitable (premier arrivé, premier servi)
     private final ReentrantLock lock = new ReentrantLock(true);
     private final long raceWindowMillis;
 
@@ -90,8 +92,10 @@ public class LockedForkTable implements ForkTable {
         if (a == b) {
             throw new IllegalArgumentException("Deux fourchettes distinctes sont nécessaires");
         }
+        // Début de la section critique : vérification ET réservation se font sans interruption possible
         lock.lock();
         try {
+            // Tout-ou-rien : si une seule des deux est prise, on refuse (jamais une seule fourchette)
             if (owners[a] != FREE || owners[b] != FREE) {
                 return false;                    // refuser
             }
@@ -99,6 +103,7 @@ public class LockedForkTable implements ForkTable {
             owners[a] = philosopher;             // réserver les deux
             owners[b] = philosopher;
             return true;
+        // finally : le verrou est toujours relâché, même en cas d'exception
         } finally {
             lock.unlock();
         }
@@ -110,6 +115,7 @@ public class LockedForkTable implements ForkTable {
         checkFork(b);
         lock.lock();
         try {
+            // Seul le propriétaire peut rendre ses fourchettes
             if (owners[a] != philosopher || owners[b] != philosopher) {
                 return false;
             }
@@ -135,6 +141,7 @@ public class LockedForkTable implements ForkTable {
         }
     }
 
+    // Pause optionnelle pour la démo : ici elle est SOUS verrou, donc aucune course n'est possible
     private void pause() {
         if (raceWindowMillis > 0) {
             try {

@@ -7,6 +7,7 @@ import org.springframework.web.client.RestClient;
 import java.util.List;
 import java.util.Map;
 
+// Implémentation HTTP de SupervisorClient : traduit chaque appel en requête REST vers supervisor-service
 @Component
 public class HttpSupervisorClient implements SupervisorClient {
 
@@ -51,6 +52,7 @@ public class HttpSupervisorClient implements SupervisorClient {
             spec.body(body);
         }
         return spec.retrieve()
+                // 409 ne doit pas lever d'exception : c'est juste un refus normal
                 .onStatus(s -> s.value() == 409, (req, res) -> { })
                 .toBodilessEntity()
                 .getStatusCode()

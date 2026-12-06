@@ -59,6 +59,7 @@ public class HttpWorkerClient implements WorkerClient {
         });
     }
 
+    // Exécute l'appel HTTP (bloquant) sur un thread virtuel et renvoie tout de suite un CompletableFuture
     private <T> CompletableFuture<T> async(Supplier<T> call) {
         return CompletableFuture.supplyAsync(call, executor);
     }

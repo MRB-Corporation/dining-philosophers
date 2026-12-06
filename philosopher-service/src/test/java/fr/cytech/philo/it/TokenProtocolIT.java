@@ -35,6 +35,7 @@ class TokenProtocolIT {
         assertThat(DiningStats.jainIndex(Audit.stats())).as("équité").isGreaterThanOrEqualTo(minJain);
     }
 
+    // 5 vrais microservices, fourchettes voisines : sûreté (aucune violation), vivacité et équité
     @Test
     void fivePhilosophersNeighbourForks() throws Exception {
         try (Cluster c = new Cluster(5, FAST).startAll()) {
@@ -49,6 +50,7 @@ class TokenProtocolIT {
         }
     }
 
+    // 6 microservices, paires de fourchettes aléatoires (forte contention) : mêmes garanties
     @Test
     void sixPhilosophersRandomPairsMaximumContention() throws Exception {
         var props = new java.util.HashMap<String, Object>(FAST);

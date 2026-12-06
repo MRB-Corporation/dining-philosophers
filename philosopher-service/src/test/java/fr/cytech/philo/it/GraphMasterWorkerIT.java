@@ -16,6 +16,7 @@ class GraphMasterWorkerIT {
             "philo.graph.timeout-ms", 3_000,
             "philo.graph.max-attempts", 3);
 
+    // Vrais microservices : degrés et accessibilité corrects même si un Worker est en panne
     @Test
     @SuppressWarnings("unchecked")
     void degreesAndReachabilityAreCorrectEvenWithAWorkerDown() {

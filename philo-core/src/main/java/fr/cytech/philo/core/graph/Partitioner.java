@@ -17,6 +17,7 @@ public interface Partitioner {
     }
 
     static Partitioner range(int n, int k) {
+        // Taille d'un bloc arrondie au supérieur (division entière avec plafond)
         int block = (n + k - 1) / k;
         return v -> Math.min(v / block, k - 1);
     }

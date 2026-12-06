@@ -26,6 +26,7 @@ import java.util.Map;
  */
 public class NaiveForkTable implements ForkTable {
 
+    // Tableau partagé entre threads SANS aucune protection (c'est voulu, pour montrer les failles)
     private final int[] owners;
     private final long raceWindowMillis;
 
@@ -72,6 +73,7 @@ public class NaiveForkTable implements ForkTable {
     public boolean takePair(int philosopher, int a, int b) {
         checkFork(a);
         checkFork(b);
+        // Même faille check-then-act que take() : deux philosophes voisins peuvent réserver en même temps
         if (owners[a] == FREE && owners[b] == FREE) {   // section critique NON protégée
             pause();
             owners[a] = philosopher;
@@ -97,6 +99,7 @@ public class NaiveForkTable implements ForkTable {
         return m;
     }
 
+    // Élargit la fenêtre entre le test et l'écriture pour rendre la course facile à reproduire
     private void pause() {
         if (raceWindowMillis > 0) {
             try {

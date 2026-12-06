@@ -55,24 +55,30 @@ public class GraphMaster {
         long t0 = System.nanoTime();
         String jobId = "deg-" + UUID.randomUUID();
         Partitioner owner = Partitioner.hash(partitions);
+        // 1) Découpage du graphe en une tâche par partition
         List<DegreeTask> tasks = buildDegreeTasks(g, partitions, owner, jobId);
 
         Run run = new Run();
+        // 2) Envoi de toutes les tâches EN PARALLÈLE (un thread virtuel par tâche)
         Map<Integer, DegreeResult> results = new ConcurrentHashMap<>();
         try (ExecutorService exec = Executors.newVirtualThreadPerTaskExecutor()) {
             List<CompletableFuture<Void>> all = new ArrayList<>();
             for (DegreeTask task : tasks) {
                 all.add(CompletableFuture.runAsync(() -> {
+                    // withFailover : si le Worker échoue ou dépasse le timeout, on relance sur un autre
                     DegreeResult r = withFailover(task.partition(), run, (w, attempt) -> w.degree(task));
                     if (!jobId.equals(r.jobId()) || r.partition() != task.partition()) {
                         throw new IllegalStateException("Résultat incohérent pour la partition " + task.partition());
                     }
+                    // putIfAbsent : seul le PREMIER résultat d'une partition est gardé (pas de double comptage)
                     results.putIfAbsent(task.partition(), r);   // dédoublonnage
                 }, exec));
             }
+            // Attend que toutes les partitions aient répondu
             CompletableFuture.allOf(all.toArray(CompletableFuture[]::new)).join();
         }
 
+        // 3) Fusion : on recopie les degrés partiels dans le tableau global
         int[] degrees = new int[g.n()];
         for (DegreeResult r : results.values()) {
             for (int i = 0; i < r.vertices().length; i++) {
@@ -89,6 +95,7 @@ public class GraphMaster {
         for (int v = 0; v < g.n(); v++) {
             vertices[owner.ownerOf(v)].add(v);
         }
+        // Chaque arc (u,v) est envoyé au propriétaire de u, et aussi à celui de v s'il est différent
         for (int e = 0; e < g.edgeCount(); e++) {
             int u = g.src()[e];
             int v = g.dst()[e];
@@ -123,6 +130,7 @@ public class GraphMaster {
             return new ReachReport(jobId, s, t, true, 0, 1, run.stats(t0, partitions));
         }
         Partitioner owner = Partitioner.hash(partitions);
+        // Préparation : pour chaque partition, ses sommets et leurs listes de successeurs
         int[][] csr = g.csr();
         List<PartitionData> data = new ArrayList<>(partitions);
         IntList[] verts = IntList.array(partitions);
@@ -147,12 +155,14 @@ public class GraphMaster {
             }
             CompletableFuture.allOf(loads.toArray(CompletableFuture[]::new)).join();
 
+            // BFS niveau par niveau : "visited" est gardé côté Master, "frontier" = sommets du niveau courant
             BitSet visited = new BitSet(g.n());
             visited.set(s);
             int[] frontier = {s};
             int levels = 0;
             while (frontier.length > 0) {
                 levels++;
+                // On répartit la frontière selon le propriétaire de chaque sommet
                 IntList[] byOwner = IntList.array(partitions);
                 for (int v : frontier) {
                     byOwner[owner.ownerOf(v)].add(v);
@@ -164,6 +174,7 @@ public class GraphMaster {
                     }
                     final int part = p;
                     final int[] f = byOwner[p].toArray();
+                    // Si la partition a changé de Worker (panne), le nouveau doit d'abord la charger (load)
                     parts.add(CompletableFuture.supplyAsync(() -> withFailover(part, run, (w, attempt) ->
                             attempt == 0 && !run.moved(part)
                                     ? w.expand(jobId, part, f)
@@ -172,6 +183,7 @@ public class GraphMaster {
                 IntList next = new IntList();
                 for (CompletableFuture<int[]> cf : parts) {
                     for (int v : cf.join()) {
+                        // Cible atteinte : on arrête tout de suite
                         if (v == t) {
                             unloadAll(jobId);
                             return new ReachReport(jobId, s, t, true, levels, visited.cardinality() + 1,
@@ -222,6 +234,7 @@ public class GraphMaster {
 
     private <T> T withFailover(int partition, Run run,
                                BiFunction<WorkerClient, Integer, CompletableFuture<T>> call) {
+        // Worker initial : partition p -> worker p mod (nb workers) ; puis on essaie le suivant en cas d'échec
         int start = run.assignment.computeIfAbsent(partition, p -> p % workers.size());
         Throwable last = null;
         for (int attempt = 0; attempt < maxAttempts; attempt++) {
@@ -229,6 +242,7 @@ public class GraphMaster {
             WorkerClient worker = workers.get(w);
             run.attempts.incrementAndGet();
             try {
+                // Appel au Worker avec un délai max : au-delà, on le considère en panne
                 T r = call.apply(worker, attempt)
                         .orTimeout(timeout.toMillis(), TimeUnit.MILLISECONDS)
                         .join();
@@ -237,6 +251,7 @@ public class GraphMaster {
                     run.movedPartitions.put(partition, false);   // désormais chargée sur w
                 }
                 return r;
+            // Échec ou timeout : on note l'incident et on passe au Worker suivant
             } catch (CompletionException | IllegalStateException e) {
                 last = e.getCause() != null ? e.getCause() : e;
                 run.reassignments.incrementAndGet();
@@ -253,6 +268,7 @@ public class GraphMaster {
 
     // ------------------------------------------------------------------ utilitaire
 
+    // Petite liste d'int primitifs (évite le coût des Integer d'une ArrayList), doublée quand elle est pleine
     static final class IntList {
         private int[] a = new int[16];
         private int size;

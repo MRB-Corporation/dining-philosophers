@@ -18,6 +18,7 @@ public class RecentEventsSink implements EventSink {
     @Override
     public synchronized void publish(PhilosopherEvent event) {
         recent.addLast(event);
+        // On ne garde que les 500 derniers (le plus ancien est supprimé)
         if (recent.size() > 500) {
             recent.removeFirst();
         }

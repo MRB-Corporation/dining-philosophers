@@ -7,6 +7,8 @@ import java.util.List;
  * gâtés (1), superviseur naïf (2), superviseur paire non verrouillée (3.1) / verrouillée (3.2),
  * jetons distribués (3.3), ZooKeeper (3.4).
  */
+// Patron "Stratégie" : PhilosopherLoop ne sait pas COMMENT on obtient les fourchettes,
+// on change d'algorithme (partie du projet) simplement en changeant d'implémentation
 public interface ForkAcquirer {
 
     /** Bloque jusqu'à obtention des fourchettes ; renvoie les fourchettes obtenues. */

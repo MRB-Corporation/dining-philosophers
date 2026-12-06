@@ -25,6 +25,7 @@ public interface ForkAssignment {
         return (p, n, seq) -> {
             Random r = new Random(seed * 31 + p * 1_000_003L + seq);
             int a = r.nextInt(n);
+            // Astuce : on tire b parmi n-1 valeurs puis on "saute" a, donc b est toujours différent de a
             int b = r.nextInt(n - 1);
             if (b >= a) {
                 b++;

@@ -18,6 +18,7 @@ import java.util.concurrent.Executors;
 @Configuration
 public class HttpConfig {
 
+    // Client HTTP par défaut (@Primary) pour les messages du protocole, avec timeouts courts
     @Bean
     @Primary
     RestClient restClient(RestClient.Builder builder, PhilosopherProperties p) {
@@ -36,6 +37,7 @@ public class HttpConfig {
     static JdkClientHttpRequestFactory factory(long connectMs, long readMs) {
         HttpClient client = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofMillis(connectMs))
+                // Threads virtuels (Java 21) : beaucoup d'appels simultanés pour un coût très faible
                 .executor(Executors.newVirtualThreadPerTaskExecutor())
                 .version(HttpClient.Version.HTTP_1_1)
                 .build();

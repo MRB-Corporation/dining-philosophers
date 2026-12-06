@@ -32,6 +32,7 @@ public class HttpTokenTransport implements TokenTransport {
     @Override
     public DeliveryStatus sendToken(int to, TokenMessage token) {
         try {
+            // Réponse 2xx reçue = accusé de réception : le jeton appartient désormais au pair
             http.post().uri(props.peerUrl(to) + "/protocol/token").body(token).retrieve().toBodilessEntity();
             return DeliveryStatus.DELIVERED;
         } catch (RuntimeException e) {
@@ -50,6 +51,7 @@ public class HttpTokenTransport implements TokenTransport {
      * est UNKNOWN : le pair a peut-être traité le jeton.
      */
     public static DeliveryStatus classify(Throwable e) {
+        // On remonte la chaîne des causes pour trouver une erreur de connexion "certaine"
         for (Throwable c = e; c != null; c = c.getCause()) {
             if (c instanceof ConnectException || c instanceof UnknownHostException
                     || c instanceof NoRouteToHostException || c instanceof HttpConnectTimeoutException) {

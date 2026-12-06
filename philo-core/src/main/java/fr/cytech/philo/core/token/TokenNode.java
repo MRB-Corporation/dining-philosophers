@@ -81,10 +81,13 @@ public class TokenNode implements AutoCloseable {
     private CompletableFuture<Request> grant;
     private ScheduledFuture<?> retransmitTask;
     private CompletableFuture<Request> grantToFire;   // complété hors verrou par fireGrant()
+    // Jetons de fourchettes que CE nœud possède actuellement
     private final Map<Integer, Long> held = new HashMap<>();       // fourchette -> seq du jeton
+    // Jetons envoyés mais pas encore acquittés (gardés pour pouvoir les renvoyer)
     private final Map<Integer, TokenMessage> inTransit = new HashMap<>();
     private final Map<Integer, Long> lastSeq = new HashMap<>();    // dernier seq vu par fourchette
     private final Map<String, Request> pending = new HashMap<>();
+    // File des demandes connues, triée par priorité (estampille Lamport puis id) : identique sur tous les nœuds
     private final TreeSet<Request> queue = new TreeSet<>(Request.PRIORITY);
     private final Map<Integer, Long> completed = new HashMap<>(); // demandeur -> dernier seq terminé
     private final Map<Integer, Integer> failures = new HashMap<>();
@@ -141,12 +144,15 @@ public class TokenNode implements AutoCloseable {
             state = State.HUNGRY;
             seq++;
             long ts = clock.tick();
+            // Nouvelle demande horodatée avec l'horloge de Lamport
             r = new Request(id, seq, ts, assignment.forksFor(id, n, seq));
             current = r;
+            // Futur qui sera complété quand le philosophe aura ses deux jetons
             grant = g = new CompletableFuture<>();
             addRequest(r);
             transfers = dispatch();
         }
+        // Hors verrou : diffusion de la demande à tous + envoi des jetons à céder
         broadcastRequest(r);
         transfers.forEach(this::sendToken);
         scheduleRetransmit(r);
@@ -168,8 +174,10 @@ public class TokenNode implements AutoCloseable {
             msg = new ReleaseMessage(id, current.seq(), clock.tick());
             current = null;
             grant = null;
+            // On ne mange plus : dispatch() cède nos jetons aux demandes les plus prioritaires
             transfers = dispatch();
         }
+        // Prévient tout le monde que notre demande est terminée (3 tentatives max par pair)
         broadcast(to -> transport.sendRelease(to, msg), 3);
         transfers.forEach(this::sendToken);
     }
@@ -211,6 +219,7 @@ public class TokenNode implements AutoCloseable {
     public void onRequest(Request r) {
         List<TokenMessage> transfers;
         synchronized (this) {
+            // Règle de Lamport à la réception + le pair est vivant
             clock.onReceive(r.timestamp());
             heardFrom(r.requester());
             if (isCompleted(r) || pending.containsKey(r.id())) {
@@ -230,6 +239,7 @@ public class TokenNode implements AutoCloseable {
             clock.onReceive(m.lamport());
             heardFrom(m.from());
             m.completed().forEach(this::markCompleted);
+            // Anti-doublon : un jeton dont le numéro de séquence est déjà connu est une retransmission
             long last = lastSeq.getOrDefault(m.fork(), -1L);
             if (m.seq() <= last) {
                 duplicatesIgnored++;
@@ -237,6 +247,7 @@ public class TokenNode implements AutoCloseable {
             }
             tokensReceived++;
             lastSeq.put(m.fork(), m.seq());
+            // On devient détenteur du jeton ; dispatch() vérifie si on peut maintenant manger
             held.put(m.fork(), m.seq());
             transfers = dispatch();
         }
@@ -267,6 +278,7 @@ public class TokenNode implements AutoCloseable {
      */
     private List<TokenMessage> dispatch() {
         List<TokenMessage> out = new ArrayList<>();
+        // Pour chaque jeton détenu : le garder ou le céder à la demande la plus prioritaire
         for (Integer f : new ArrayList<>(held.keySet())) {
             if (state == State.EATING && current.needs(f)) {
                 continue;                                  // on ne cède pas en mangeant
@@ -275,6 +287,8 @@ public class TokenNode implements AutoCloseable {
             if (best == null || best.requester() == id) {
                 continue;                                  // personne ou moi-même : je garde
             }
+            // On cède le jeton même si on a faim : c'est ce qui empêche l'attente circulaire (interblocage)
+            // Le numéro de séquence est incrémenté à chaque transfert
             long next = held.remove(f) + 1;
             lastSeq.put(f, next);
             TokenMessage t = new TokenMessage(f, next, id, best.requester(), clock.tick(), best.id(),
@@ -283,6 +297,7 @@ public class TokenNode implements AutoCloseable {
             tokensSent++;
             out.add(t);
         }
+        // On a faim et on possède les deux jetons nécessaires : on peut manger
         if (state == State.HUNGRY && held.keySet().containsAll(current.forks())) {
             state = State.EATING;
             if (retransmitTask != null) {
@@ -295,6 +310,8 @@ public class TokenNode implements AutoCloseable {
 
     /** Demande la plus prioritaire connue ayant besoin de {@code fork}. */
     private Request bestFor(int fork) {
+        // La file est triée : la première demande qui a besoin de la fourchette est la plus prioritaire
+        // (on ignore les pairs suspectés en panne)
         for (Request r : queue) {
             if (r.needs(fork) && !suspected.contains(r.requester())) {
                 return r;
@@ -316,6 +333,7 @@ public class TokenNode implements AutoCloseable {
         return completed.getOrDefault(r.requester(), 0L) >= r.seq();
     }
 
+    // Marque les demandes du philosophe jusqu'à upToSeq comme terminées et les retire de la file
     private void markCompleted(int requester, long upToSeq) {
         long prev = completed.getOrDefault(requester, 0L);
         if (upToSeq <= prev) {
@@ -350,6 +368,7 @@ public class TokenNode implements AutoCloseable {
         }
     }
 
+    // Envoi fiable d'un jeton : on réessaie jusqu'à l'accusé de réception
     private void attemptToken(TokenMessage t, int attempt) {
         if (closed) {
             return;
@@ -388,6 +407,7 @@ public class TokenNode implements AutoCloseable {
         }
         transfers.forEach(this::sendToken);
         fireGrant();
+        // Nouvelle tentative avec attente exponentielle (x2 à chaque essai, plafonnée à 5 s)
         if (retry && !closed) {
             long backoff = Math.min(config.tokenRetryMillis() * (1L << Math.min(attempt, 5)), 5_000);
             try {
@@ -481,6 +501,7 @@ public class TokenNode implements AutoCloseable {
                            Set<Integer> suspected, long meals, long tokensSent, long tokensReceived,
                            long duplicatesIgnored) { }
 
+    // Photo de l'état du nœud (exposée en HTTP pour le débogage et les tests)
     public synchronized Snapshot snapshot() {
         return new Snapshot(id, state, clock.current(), current, new LinkedHashMap<>(held),
                 new ArrayList<>(inTransit.keySet()), new ArrayList<>(queue), new HashMap<>(completed),

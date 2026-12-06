@@ -32,6 +32,7 @@ class TokenResilienceIT {
         Audit.reset();
     }
 
+    // Un pair démarre en retard : seuls ses voisins attendent, puis tout le monde repart
     @Test
     void lateStartingPeerBlocksOnlyItsNeighboursThenEveryoneRecovers() throws Exception {
         try (Cluster c = new Cluster(5, props())) {
@@ -57,6 +58,7 @@ class TokenResilienceIT {
         }
     }
 
+    // Pair lent + coupure temporaire : l'exclusion mutuelle n'est jamais violée
     @Test
     void slowPeerAndTemporaryOutageKeepSafety() throws Exception {
         try (Cluster c = new Cluster(5, props()).startAll()) {

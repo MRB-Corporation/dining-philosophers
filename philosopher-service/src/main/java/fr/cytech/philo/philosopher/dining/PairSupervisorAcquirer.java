@@ -33,6 +33,7 @@ public class PairSupervisorAcquirer implements ForkAcquirer {
     public List<Integer> acquire() throws InterruptedException {
         int a = id;
         int b = (id + 1) % n;
+        // Demande tout-ou-rien ; si refus, on réessaie après une attente aléatoire (backoff)
         while (!supervisor.acquirePair(impl, id, a, b)) {
             Thread.sleep(1 + random.nextLong(backoffMaxMillis));
         }

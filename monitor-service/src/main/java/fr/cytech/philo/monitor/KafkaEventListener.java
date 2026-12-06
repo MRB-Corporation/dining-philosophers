@@ -27,6 +27,7 @@ public class KafkaEventListener {
         this.mapper = mapper;
     }
 
+    // Appelée automatiquement par Spring Kafka pour chaque message du topic : JSON -> événement -> store
     @KafkaListener(topics = "${philo.kafka.topic:philosopher-events}", groupId = "${spring.kafka.consumer.group-id:monitor}")
     public void onMessage(String json) {
         try {

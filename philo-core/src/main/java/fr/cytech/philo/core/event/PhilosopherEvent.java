@@ -21,6 +21,7 @@ public record PhilosopherEvent(int philosopherId,
                                String mode) {
 
     public PhilosopherEvent {
+        // Copie immuable : l'événement ne peut plus être modifié après sa création
         forks = forks == null ? List.of() : List.copyOf(forks);
     }
 
@@ -30,6 +31,7 @@ public record PhilosopherEvent(int philosopherId,
      */
     public static final Comparator<PhilosopherEvent> LAMPORT_ORDER =
             Comparator.comparingLong(PhilosopherEvent::lamport)
+                    // Égalité d'horloge => on départage par l'id pour obtenir un ordre TOTAL
                     .thenComparingInt(PhilosopherEvent::philosopherId)
                     .thenComparing(PhilosopherEvent::type);
 

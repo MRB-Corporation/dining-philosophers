@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class ProtocolFaults {
 
+    // volatile : modifiés par l'endpoint /faults, lus par les threads qui traitent les messages
     private volatile long delayMs;
     private volatile boolean unavailable;
 

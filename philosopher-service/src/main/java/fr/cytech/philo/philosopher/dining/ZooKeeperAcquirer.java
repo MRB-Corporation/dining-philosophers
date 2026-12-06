@@ -46,8 +46,10 @@ public class ZooKeeperAcquirer implements ForkAcquirer {
         List<Integer> forks = new ArrayList<>(assignment.forksFor(id, n, ++seq));
         forks.sort(Integer::compareTo);                       // ordre global des ressources
         for (int f : forks) {
+            // Un verrou distribué par fourchette (nœud ZooKeeper /philo/forks/F), créé une seule fois
             InterProcessMutex m = mutexes.computeIfAbsent(f, k -> new InterProcessMutex(zk, "/philo/forks/" + k));
             try {
+                // Bloque jusqu'à obtenir le verrou (file d'attente FIFO gérée par ZooKeeper)
                 m.acquire();
             } catch (InterruptedException e) {
                 throw e;
@@ -62,6 +64,7 @@ public class ZooKeeperAcquirer implements ForkAcquirer {
 
     @Override
     public void release() {
+        // Pile : on relâche les verrous dans l'ordre inverse de leur prise
         while (!held.isEmpty()) {
             try {
                 held.pop().release();

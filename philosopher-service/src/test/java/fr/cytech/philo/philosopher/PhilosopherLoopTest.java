@@ -23,6 +23,7 @@ import static org.mockito.Mockito.when;
 /** Cycle Penser -> Avoir faim -> Manger -> Penser, avec stratégie et destination mockées. */
 class PhilosopherLoopTest {
 
+    // Vérifie l'ordre HUNGRY -> acquire -> EATING -> DONE -> release, et que l'horloge de Lamport est strictement croissante
     @Test
     void eventsAndCallsFollowTheLifecycle() throws Exception {
         ForkAcquirer acquirer = mock(ForkAcquirer.class);
@@ -50,6 +51,7 @@ class PhilosopherLoopTest {
         assertThat(loop.meals()).isPositive();
     }
 
+    // Arrêt pendant l'attente : la demande de fourchettes est annulée (abort)
     @Test
     void interruptedWhileHungryAbortsTheRequest() throws Exception {
         ForkAcquirer acquirer = mock(ForkAcquirer.class);
@@ -69,6 +71,7 @@ class PhilosopherLoopTest {
         assertThat(loop.phase()).isEqualTo("STOPPED");
     }
 
+    // Arrêt pendant le repas : DONE est émis AVANT de rendre les fourchettes
     @Test
     void interruptedWhileEatingEmitsDoneBeforeGivingBackTheForks() throws Exception {
         ForkAcquirer acquirer = mock(ForkAcquirer.class);

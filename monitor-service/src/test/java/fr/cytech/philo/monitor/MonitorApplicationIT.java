@@ -17,6 +17,7 @@ class MonitorApplicationIT {
     @Autowired
     TestRestTemplate http;
 
+    // Bout en bout : envoi HTTP d'un lot d'événements, puis vérification du résumé (0 violation), du health check et de la page web
     @Test
     void endToEndHttpPipeline() {
         http.delete("/api/events");

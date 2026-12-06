@@ -29,6 +29,7 @@ public class NaiveSupervisorAcquirer implements ForkAcquirer {
     public List<Integer> acquire() throws InterruptedException {
         int left = id;
         int right = (id + 1) % n;
+        // Gauche PUIS droite, en gardant la gauche : si les 5 prennent leur gauche en même temps -> interblocage
         grab(left);
         grab(right);
         return List.of(left, right);
@@ -46,6 +47,7 @@ public class NaiveSupervisorAcquirer implements ForkAcquirer {
 
     @Override
     public void release() {
+        // Rend les fourchettes dans l'ordre inverse de la prise
         for (int i = held.size() - 1; i >= 0; i--) {
             supervisor.release(held.get(i), id);
         }

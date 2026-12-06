@@ -16,6 +16,7 @@ public class EventBus {
 
     private final List<EventSink> sinks;
 
+    // Spring injecte automatiquement TOUS les beans EventSink existants (HTTP, Kafka si activé, mémoire)
     public EventBus(List<EventSink> sinks) {
         this.sinks = sinks;
     }

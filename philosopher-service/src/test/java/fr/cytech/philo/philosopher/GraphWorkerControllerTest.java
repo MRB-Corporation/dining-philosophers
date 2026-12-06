@@ -32,6 +32,7 @@ class GraphWorkerControllerTest {
     @MockBean
     WorkerFaults faults;
 
+    // Le Worker calcule le degré des sommets qu'il possède
     @Test
     void computesDegreeOfOwnedVertices() throws Exception {
         when(faults.apply()).thenReturn(true);
@@ -41,6 +42,7 @@ class GraphWorkerControllerTest {
                 .andExpect(jsonPath("$.degrees[1]").value(2));
     }
 
+    // Worker déclaré en panne : répond 503 sans faire le calcul
     @Test
     void downWorkerAnswers503WithoutComputing() throws Exception {
         when(faults.down()).thenReturn(true);
@@ -49,6 +51,7 @@ class GraphWorkerControllerTest {
         verify(worker, never()).degree(any());
     }
 
+    // Panne aléatoire injectée : répond 500
     @Test
     void injectedFailureAnswers500() throws Exception {
         when(faults.apply()).thenReturn(false);

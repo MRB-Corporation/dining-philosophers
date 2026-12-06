@@ -33,6 +33,7 @@ import java.util.Map;
  *   GET  /forks
  * </pre>
  */
+// @RestController : Spring expose les méthodes ci-dessous comme endpoints HTTP (réponses en JSON)
 @RestController
 public class ForkController {
 
@@ -52,6 +53,7 @@ public class ForkController {
     private final LockedForkTable locked;
     private final MeterRegistry metrics;
 
+    // Injection par constructeur : Spring fournit les deux tables (beans de SupervisorApplication)
     public ForkController(NaiveForkTable naive, LockedForkTable locked, MeterRegistry metrics) {
         this.naive = naive;
         this.locked = locked;
@@ -80,6 +82,7 @@ public class ForkController {
     @PostMapping("/v2/{impl}/acquire")
     public ResponseEntity<Answer> acquirePair(@PathVariable String impl, @RequestBody PairRequest r) {
         validate(r);
+        // Même endpoint pour 3.1 et 3.2 : seule la table utilisée change (unsafe = naïve, locked = verrouillée)
         ForkTable t = table(impl);
         return answer("v2-" + impl, t.takePair(r.philosopher(), r.a(), r.b()), t);
     }
@@ -113,11 +116,14 @@ public class ForkController {
     }
 
     private ResponseEntity<Answer> answer(String api, boolean granted, ForkTable t) {
+        // Compteur de métriques (Prometheus) par API et par résultat
         metrics.counter("philo.supervisor.requests", "api", api, "granted", String.valueOf(granted)).increment();
+        // 200 OK si accordé, 409 CONFLICT si refusé ; on renvoie aussi l'état des fourchettes
         return ResponseEntity.status(granted ? HttpStatus.OK : HttpStatus.CONFLICT)
                 .body(new Answer(granted, t.snapshot()));
     }
 
+    // Toute IllegalArgumentException levée dans ce contrôleur devient une réponse HTTP 400
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, String>> badRequest(IllegalArgumentException e) {
         return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));

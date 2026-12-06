@@ -43,6 +43,7 @@ public class PhilosopherProperties {
     private final Graph graph = new Graph();
     private final Kafka kafka = new Kafka();
 
+    // Sous Kubernetes, le pod "philosopher-3" en déduit tout seul qu'il est le philosophe n°3
     public int effectiveId() {
         if (id >= 0) {
             return id;
@@ -59,6 +60,7 @@ public class PhilosopherProperties {
         return u.endsWith("/") ? u.substring(0, u.length() - 1) : u;
     }
 
+    // Sous-sections de configuration (philo.timing.*, philo.token.*, philo.http.*, ...) avec valeurs par défaut
     public static class Timing {
         private long thinkMinMs = 500;
         private long thinkMaxMs = 2000;
@@ -124,6 +126,7 @@ public class PhilosopherProperties {
         public void setTopic(String v) { topic = v; }
     }
 
+    // Getters/setters : nécessaires pour que Spring remplisse l'objet depuis application.yml / variables d'env
     public int getId() { return id; }
     public void setId(int id) { this.id = id; }
     public int getCount() { return count; }

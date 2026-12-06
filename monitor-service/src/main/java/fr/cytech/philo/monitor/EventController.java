@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+// API REST du moniteur : reçoit les événements des philosophes et expose l'historique / les contrôles
 @RestController
 @RequestMapping("/api")
 public class EventController {
@@ -24,6 +25,7 @@ public class EventController {
         this.store = store;
     }
 
+    // Réception d'un événement (JSON -> PhilosopherEvent) ; 202 Accepted = reçu, traité sans réponse
     @PostMapping("/events")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public void receive(@RequestBody PhilosopherEvent event) {
@@ -47,6 +49,7 @@ public class EventController {
         return store.philosophers();
     }
 
+    // Violations d'exclusion mutuelle détectées en rejouant l'historique
     @GetMapping("/violations")
     public List<MutualExclusionChecker.Violation> violations() {
         return store.violations();
